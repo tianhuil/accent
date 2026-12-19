@@ -1,10 +1,15 @@
 defmodule AccentTest.MockatooAuthController do
-  use Accent.ConnCase, async: true
+  use Accent.ConnCase, async: false
 
   alias Accent.AccessToken
   alias Accent.AuthController
   alias Accent.Repo
   alias Accent.User
+
+  setup do
+    Application.put_env(:accent, Accent.Endpoint, secret_key_base: String.duplicate("a", 64))
+    :ok
+  end
 
   test "GitHub sign-in redirects to Mockatoo in development", %{conn: conn} do
     conn = get(conn, "/auth/github")
@@ -13,8 +18,8 @@ defmodule AccentTest.MockatooAuthController do
   end
 
   test "full GitHub sign-in accepts Mockatoo credentials", %{conn: conn} do
-    email = System.get_env("MOCKATOO_TEST_EMAIL")
-    password = System.get_env("MOCKATOO_TEST_PASSWORD")
+    email = environment_value("MOCKATOO_TEST_EMAIL")
+    password = environment_value("MOCKATOO_TEST_PASSWORD")
 
     if is_nil(email) or is_nil(password) do
       IO.puts("::notice::Skipping full Mockatoo sign-in test because credentials are absent")
@@ -28,6 +33,13 @@ defmodule AccentTest.MockatooAuthController do
       user = Repo.get_by(User, email: email)
       assert Repo.get_by(AccessToken, user_id: user.id, global: false)
       assert redirected_to(conn, 302) == "/app/projects"
+    end
+  end
+
+  defp environment_value(name) do
+    case :os.getenv(String.to_charlist(name)) do
+      false -> nil
+      value -> List.to_string(value)
     end
   end
 end
