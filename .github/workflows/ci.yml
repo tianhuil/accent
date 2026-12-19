@@ -18,6 +18,8 @@ jobs:
     env:
       MIX_ENV: test
       DATABASE_URL: postgres://postgres:password@localhost/accent_test
+      MOCKATOO_TEST_EMAIL: ${{ secrets.MOCKATOO_TEST_EMAIL }}
+      MOCKATOO_TEST_PASSWORD: ${{ secrets.MOCKATOO_TEST_PASSWORD }}
 
     steps:
       - uses: actions/checkout@v4
@@ -85,6 +87,7 @@ jobs:
       - name: Build JIPT
         run: npm --prefix jipt run build-production-inline
       - name: Coverage report
+        if: github.repository == 'mirego/accent' || secrets.COVERALLS_REPO_TOKEN != ''
         run: mix coveralls.post --token ${{ secrets.COVERALLS_REPO_TOKEN }} --name 'github-actions' --branch ${{ github.ref }} --committer ${{ github.actor }} --sha ${{ github.sha }}
 
       - name: Login to Docker Hub
