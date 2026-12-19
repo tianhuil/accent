@@ -56,7 +56,13 @@ else
     socket_options: if(ecto_ipv6?, do: [:inet6], else: [])
 end
 
+mockatoo_dev? = config_env() != :prod
+mockatoo_origin = "https://app.mockatoo.globalunderdog.com"
+
 providers = []
+
+github_client_id = get_env("GITHUB_CLIENT_ID") || if(mockatoo_dev?, do: "mockatoo")
+github_client_secret = get_env("GITHUB_CLIENT_SECRET") || if(mockatoo_dev?, do: "mockatoo-secret")
 
 providers =
   if get_env("GOOGLE_API_CLIENT_ID"),
@@ -72,7 +78,7 @@ providers =
     else: providers
 
 providers =
-  if get_env("GITHUB_CLIENT_ID"),
+  if github_client_id,
     do: [{:github, {Ueberauth.Strategy.Github, [default_scope: "user"]}} | providers],
     else: providers
 
@@ -176,8 +182,15 @@ config :ueberauth, Ueberauth.Strategy.Discord.OAuth,
   client_secret: get_env("DISCORD_CLIENT_SECRET")
 
 config :ueberauth, Ueberauth.Strategy.Github.OAuth,
-  client_id: get_env("GITHUB_CLIENT_ID"),
-  client_secret: get_env("GITHUB_CLIENT_SECRET")
+  client_id: github_client_id,
+  client_secret: github_client_secret
+
+if mockatoo_dev? and is_nil(get_env("GITHUB_CLIENT_ID")) do
+  config :ueberauth, Ueberauth.Strategy.Github.OAuth,
+    site: mockatoo_origin <> "/github/api/v3",
+    authorize_url: mockatoo_origin <> "/github/login/oauth/authorize",
+    token_url: mockatoo_origin <> "/github/login/oauth/access_token"
+end
 
 config :ueberauth, Ueberauth.Strategy.Gitlab.OAuth,
   client_id: get_env("GITLAB_CLIENT_ID"),
