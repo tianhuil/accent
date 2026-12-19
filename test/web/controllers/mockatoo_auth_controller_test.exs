@@ -7,7 +7,10 @@ defmodule AccentTest.MockatooAuthController do
   alias Accent.User
 
   setup do
-    Application.put_env(:accent, Accent.Endpoint, secret_key_base: String.duplicate("a", 64))
+    Application.put_env(:accent, Accent.Endpoint,
+      secret_key_base: String.duplicate("a", 64),
+      signing_salt: "mockatoo-test-signing-salt"
+    )
     :ok
   end
 
